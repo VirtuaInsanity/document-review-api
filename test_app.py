@@ -12,6 +12,9 @@ client = TestClient(app)
     ("TOTAL: 150", []),
     ("TOTAL: 140", ["amount_mismatch"]),
     ("TOTAL: 150\nTOTAL: 150", ["ambiguous_total"]),
+    ("Invoice\r\nTOTAL: 150\r\nFooter", []),
+    ("TOTAL: 150\r\nTOTAL: 150\r\nFooter", ["ambiguous_total"]),
+    ("Invoice\r\nTOTAL: 140\r\nFooter", ["amount_mismatch"]),
 ])
 def test_pipeline(text, signals):
     doc = Document(text=text, expected_cents=150)
@@ -31,9 +34,10 @@ def test_invalid_input():
     assert client.post("/reviews", json={"text": " ", "expected_cents": -1}).status_code == 422
 
 
-def test_postgres_round_trip():
+@pytest.mark.parametrize("text", ["TOTAL: 150", "Invoice\r\nTOTAL: 150\r\nFooter"])
+def test_postgres_round_trip(text):
     init_db()
-    response = client.post("/reviews", json={"text": "TOTAL: 150", "expected_cents": 150})
+    response = client.post("/reviews", json={"text": text, "expected_cents": 150})
     assert response.status_code == 201
     key = response.json()["id"]
     try:

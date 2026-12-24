@@ -28,7 +28,7 @@ class Provider(Protocol):
 
 class DemoProvider:
     def extract(self, text: str) -> Proposal:
-        totals = re.findall(r"^TOTAL: ([0-9]{1,13})$", text, re.MULTILINE)
+        totals = re.findall(r"^TOTAL: ([0-9]{1,13})\r?$", text, re.MULTILINE)
         value = int(totals[0]) if len(totals) == 1 else None
         return Proposal(cents=value, tools=("compare_total",))
 
